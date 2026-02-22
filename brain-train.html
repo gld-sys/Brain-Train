@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Challenge Brain Trainer</title>
+  <style>
+    :root { --bg:#0b0b0c; --card:#121214; --muted:#9aa0a6; --text:#f2f2f2; --line:#242428; --good:#1db954; --bad:#ff4d4f; }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#0b0b0c,#070708);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+    .wrap{max-width:980px;margin:0 auto;padding:22px}
+    h1{font-size:26px;margin:0 0 6px}
+    .sub{color:var(--muted);margin:0 0 16px;line-height:1.4}
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    .card{background:rgba(18,18,20,.92);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .grid2{display:grid;grid-template-columns: 2fr 1fr;gap:14px}
+    @media (max-width:900px){.grid2{grid-template-columns:1fr}}
+    .pill{display:inline-flex;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:#e8eaed;font-size:12px;background:rgba(255,255,255,.03)}
+    button{
+      border:1px solid var(--line); background:#fff; color:#0b0b0c;
+      padding:10px 12px;border-radius:12px;font-weight:700;cursor:pointer
+    }
+    button.secondary{background:transparent;color:var(--text)}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    select, input{
+      border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--text);
+      padding:10px 12px;border-radius:12px; outline:none; width:100%
+    }
+    .muted{color:var(--muted);font-size:13px;line-height:1.4}
+    .split{display:flex;gap:10px;flex-wrap:wrap}
+    .split > *{flex:1;min-width:220px}
+    .hr{height:1px;background:var(--line);margin:14px 0}
+    .prompt{white-space:pre-wrap;line-height:1.45}
+    .kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .kpi .box{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.02)}
+    .kpi .lab{color:var(--muted);font-size:12px}
+    .kpi .val{font-size:22px;font-weight:800;margin-top:2px}
+    .tag{font-size:12px;color:var(--muted)}
+    .status{padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.02)}
+    .status.good{border-color:rgba(29,185,84,.35);background:rgba(29,185,84,.10)}
+    .status.bad{border-color:rgba(255,77,79,.35);background:rgba(255,77,79,.10)}
+    .timer{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+    /* Grid */
+    .gridWrap{display:inline-block;padding:12px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.02)}
+    .grid{
+      display:grid;gap:8px;
+    }
+    .cell{
+      width:54px;height:54px;border-radius:14px;border:1px solid var(--line);
+      display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;
+      background:rgba(255,255,255,.03)
+    }
+    .q{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.02)}
+    .q .qtitle{font-weight:800;margin-bottom:8px}
+    .list{display:flex;flex-direction:column;gap:10px}
+    .small{font-size:12px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Challenge Brain Trainer</h1>
+    <p class="sub">Simple browser trainer (no installs). Progressive Levels 1–5: memory, patterns, locks, logic. Progress saves in your browser.</p>
+
+    <div class="grid2">
+      <!-- Main -->
+      <div class="card" id="mainCard">
+        <div class="row" style="justify-content:space-between">
+          <div class="row" style="gap:8px">
+            <span class="pill" id="pillLevel">Level 1</span>
+            <span class="pill" id="pillSkill">Memory</span>
+            <span class="pill" id="pillIndex">#1</span>
+          </div>
+          <div class="row">
+            <button class="secondary" id="btnPrev">Prev</button>
+            <button class="secondary" id="btnNext">Next</button>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="row" style="justify-content:space-between">
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <span class="pill">Reveal: <span class="timer" id="revealInfo">—</span></span>
+            <span class="pill">Answer: <span class="timer" id="answerInfo">—</span></span>
+            <span class="pill">Points: <span id="pointsInfo">—</span></span>
+          </div>
+          <div class="row" style="gap:8px">
+            <span class="pill">Reveal Timer: <span class="timer" id="revealTimer">0:00</span></span>
+            <span class="pill">Answer Timer: <span class="timer" id="answerTimer">0:00</span></span>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div id="fatigueBox" class="status" style="display:none;margin-bottom:12px">
+          <div style="font-weight:800">Fatigue Prompt</div>
+          <div class="muted" id="fatigueText"></div>
+        </div>
+
+        <div class="status" id="statusBox" style="display:none;margin-bottom:12px"></div>
+
+        <div id="stageIntro">
+          <div class="status">
+            <div style="font-weight:800">Prompt</div>
+            <div class="muted prompt" id="promptText"></div>
+            <div class="small" id="extraClue" style="margin-top:10px;display:none"></div>
+          </div>
+
+          <div class="row" style="margin-top:12px">
+            <button id="btnStart">Start</button>
+            <button class="secondary" id="btnSkip">Skip</button>
+          </div>
+        </div>
+
+        <div id="stageReveal" style="display:none">
+          <div class="muted" style="margin-bottom:10px">Memorize fast. No notes. 😈</div>
+          <div class="gridWrap">
+            <div class="grid" id="grid"></div>
+          </div>
+        </div>
+
+        <div id="stageAnswer" style="display:none">
+          <div class="status" id="promptBox2" style="margin-bottom:12px;display:none">
+            <div style="font-weight:800">Prompt</div>
+            <div class="muted prompt" id="promptText2"></div>
+            <div class="small" id="hintText" style="margin-top:10px;display:none"></div>
+          </div>
+
+          <div class="list" id="answerList"></div>
+
+          <div class="row" style="margin-top:12px">
+            <button id="btnSubmit">Submit</button>
+            <button class="secondary" id="btnSkip2">Skip</button>
+          </div>
+        </div>
+
+        <div id="stageDone" style="display:none">
+          <div class="row" style="margin-top:10px">
+            <button id="btnRetry">Retry</button>
+            <button id="btnNext2">Next</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Side -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div>
+            <div style="font-weight:900;font-size:16px">Controls</div>
+            <div class="tag">Saved locally</div>
+          </div>
+          <button class="secondary" id="btnReset">Reset</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="split">
+          <div>
+            <div class="small">Level</div>
+            <select id="levelSelect"></select>
+          </div>
+          <div>
+            <div class="small">Fatigue Mode</div>
+            <select id="fatigueSelect">
+              <option value="on">ON</option>
+              <option value="off">OFF</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div style="font-weight:900;margin-bottom:8px">Stats</div>
+        <div class="kpi">
+          <div class="box">
+            <div class="lab">Streak</div>
+            <div class="val" id="kStreak">0</div>
+          </div>
+          <div class="box">
+            <div class="lab">Passed</div>
+            <div class="val" id="kPassed">0</div>
+          </div>
+          <div class="box" style="grid-column:span 2">
+            <div class="lab">Best Level</div>
+            <div class="val" id="kBestLevel">1</div>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div style="font-weight:900;margin-bottom:8px">Recent</div>
+        <div id="recent" class="list"></div>
+        <div class="small" style="margin-top:10px">Tip: turn Fatigue Mode ON and solve after short bursts of movement.</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // --- Puzzle content (progressive) ---
+  const PUZZLES = [
+    // Level 1
+    { id:"L1-MEM-3x3", level:1, skill:"Memory", type:"memory-grid", title:"Level 1 — Micro Memory Grid",
+      revealSeconds:15, timeLimitSeconds:null, pointsPerCorrect:1,
+      grid:[["4","1","7"],["9","2","5"],["3","8","6"]],
+      prompt:"Memorize the grid when it appears.",
+      questions:[
+        {q:"Row 2, Column 3?", a:"5"},
+        {q:"Sum of middle column?", a:"11"},
+        {q:"Bottom-left number?", a:"3"},
+        {q:"Number directly above 8?", a:"2"},
+      ]
+    },
+    { id:"L1-PAT-01", level:1, skill:"Patterns", type:"pattern", title:"Level 1 — Simple Pattern",
+      prompt:"Find the next number: 2, 6, 18, 54, ___",
+      answers:["162"], points:3, timeLimitSeconds:null
+    },
+    { id:"L1-LOCK-01", level:1, skill:"Code Locks", type:"lock", title:"Level 1 — Basic Lock",
+      prompt:"3-digit code. Clues: (1) 1 digit correct and right position: 523 (2) 1 digit correct but wrong position: 178 (3) Nothing correct: 904",
+      extraClue:"Extra clue: 5 is not the last digit.",
+      code:"571", points:5, timeLimitSeconds:null,
+      hint:"Treat each clue as exact. 'Nothing correct' means none of those digits appear."
+    },
+
+    // Level 2
+    { id:"L2-MEM-4x4", level:2, skill:"Memory", type:"memory-grid", title:"Level 2 — 4×4 Grid Recall",
+      revealSeconds:20, timeLimitSeconds:null, pointsPerCorrect:2,
+      grid:[["8","3","1","7"],["2","9","4","6"],["5","0","8","3"],["7","2","6","1"]],
+      prompt:"Memorize the 4×4 grid, then answer from memory.",
+      questions:[
+        {q:"Diagonal sum (top-left → bottom-right)?", a:"26"},
+        {q:"How many even numbers?", a:"8"},
+        {q:"Row 3 reversed? (format: 3 8 0 5)", a:"3 8 0 5"},
+      ]
+    },
+    { id:"L2-PAT-01", level:2, skill:"Patterns", type:"pattern", title:"Level 2 — Dual Pattern",
+      prompt:"Answer both:\nA) 1, 3, 7, 15, 31, ___\nB) 5, 12, 23, 38, 57, ___",
+      answers:["63","80"], points:8, timeLimitSeconds:null,
+      splitInputs:2, labels:["A next","B next"]
+    },
+    { id:"L2-PATH-01", level:2, skill:"Grid Paths", type:"path", title:"Level 2 — Path Count",
+      prompt:"Move only RIGHT or DOWN. How many valid paths from S to F? (X blocks)",
+      grid:[["S","O","O","O"],["O","X","O","O"],["O","O","X","O"],["O","O","O","F"]],
+      answer:"4", points:8, timeLimitSeconds:null
+    },
+
+    // Level 3
+    { id:"L3-MEM-5x5", level:3, skill:"Memory", type:"memory-grid", title:"Level 3 — 5×5 Compression Grid",
+      revealSeconds:20, timeLimitSeconds:null, pointsPerCorrect:3,
+      fatigue:"Do 20 squats OR 30 seconds jumping jacks BEFORE starting.",
+      grid:[["7","1","4","8","2"],["3","9","5","0","6"],["8","2","7","1","4"],["6","3","9","5","0"],["1","4","8","2","7"]],
+      prompt:"Memorize the 5×5 grid, then answer from memory.",
+      questions:[
+        {q:"Total of Row 4?", a:"23"},
+        {q:"What were the four corners? (a b c d)", a:"7 2 1 7"},
+        {q:"How many times does 7 appear?", a:"3"},
+      ]
+    },
+    { id:"L3-PAT-01", level:3, skill:"Patterns", type:"pattern", title:"Level 3 — Hybrid Pattern",
+      prompt:"Find the next number: 2, 4, 12, 48, 240, ___",
+      answers:["1440"], points:10, timeLimitSeconds:30,
+      fatigue:"Optional: 30 seconds high knees, then solve under 30 seconds."
+    },
+    { id:"L3-LOG-01", level:3, skill:"Logic", type:"logic", title:"Level 3 — Deception Logic",
+      prompt:"Four people:\nA: “B is lying.”\nB: “D is telling truth.”\nC: “A is lying.”\nD: “C is lying.”\nOnly ONE person is lying. Who?",
+      accepted:["D","d","player d","D is lying","d is lying"], answer:"D", points:12, timeLimitSeconds:45,
+      fatigue:"Optional: 20 pushups, then solve."
+    },
+
+    // Level 4
+    { id:"L4-MEM-SYM", level:4, skill:"Memory", type:"memory-grid", title:"Level 4 — Symbol Memory Swap",
+      revealSeconds:20, timeLimitSeconds:90, pointsPerCorrect:4,
+      grid:[["★","▲","■","◆"],["◆","■","▲","★"],["▲","★","◆","■"],["■","◆","★","▲"]],
+      prompt:"Memorize the symbol grid, then answer from memory.",
+      questions:[
+        {q:"Row 3, Column 2?", a:"★"},
+        {q:"How many ▲ total?", a:"4"},
+        {q:"Bottom row reversed? (format: ▲ ★ ◆ ■)", a:"▲ ★ ◆ ■"},
+      ]
+    },
+    { id:"L4-PAT-01", level:4, skill:"Patterns", type:"pattern", title:"Level 4 — Triple Operation Pattern",
+      prompt:"Find next: 3, 9, 27, 30, 90, 270, 273, ___",
+      answers:["819"], points:14, timeLimitSeconds:90
+    },
+    { id:"L4-LOCK-01", level:4, skill:"Code Locks", type:"lock", title:"Level 4 — Advanced Lock",
+      prompt:"4-digit code. Clues:\n(1) 2 digits correct, wrong place: 9183\n(2) 1 digit correct, right place: 5074\n(3) 2 digits correct, right place: 1872\n(4) Nothing correct: 3645",
+      code:"1870", points:18, timeLimitSeconds:90
+    },
+
+    // Level 5
+    { id:"L5-MEM-6x6", level:5, skill:"Memory", type:"memory-grid", title:"Level 5 — 6×6 Memory Collapse",
+      revealSeconds:25, timeLimitSeconds:120, pointsPerCorrect:5,
+      fatigue:"Do a 45-second plank BEFORE starting.",
+      grid:[["4","9","1","7","3","8"],["6","2","5","0","4","9"],["1","7","3","8","6","2"],["9","4","8","1","7","3"],["2","5","0","4","9","6"],["7","3","8","6","2","5"]],
+      prompt:"Memorize the 6×6 grid, then answer from memory.",
+      questions:[
+        {q:"Sum of main diagonal?", a:"20"},
+        {q:"How many times does 8 appear?", a:"5"},
+        {q:"Row 5 sorted ascending? (format: 0 2 4 5 6 9)", a:"0 2 4 5 6 9"},
+        {q:"Middle 4 numbers reading row-by-row (positions 17–20, 1-indexed)?", a:"3 8 6 2"},
+      ]
+    },
+    { id:"L5-PAT-01", level:5, skill:"Patterns", type:"pattern", title:"Level 5 — Recursive Pattern",
+      prompt:"1, 2, 6, 24, 120, ___  (then multiply the result by 7)\nEnter the FINAL number.",
+      answers:["5040"], points:20, timeLimitSeconds:90,
+      fatigue:"Do a 45-second wall sit BEFORE starting."
+    },
+    { id:"L5-LOG-01", level:5, skill:"Logic", type:"logic", title:"Level 5 — Final Logic War",
+      prompt:"Five players:\nA: “Exactly two of us are lying.”\nB: “C and D are truthful.”\nC: “A is lying.”\nD: “B is lying.”\nE: “D is truthful.”\nExactly TWO are lying.\nWho are the two liars? (Format: B and D)",
+      accepted:["B and D","D and B","b and d","d and b","B,D","D,B","B D","D B"], answer:"B and D",
+      points:24, timeLimitSeconds:120,
+      fatigue:"Do a 45-second plank BEFORE starting."
+    },
+  ];
+
+  const LEVELS = [1,2,3,4,5];
+
+  // --- Simple state + persistence ---
+  const store = {
+    get(k, fallback){ try{ const v = localStorage.getItem(k); return v? JSON.parse(v): fallback; }catch{ return fallback; } },
+    set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
+  };
+
+  let state = {
+    level: store.get("cbt_level_simple", 1),
+    index: store.get("cbt_index_simple", 0),
+    fatigueMode: store.get("cbt_fatigue_simple", true),
+    stats: store.get("cbt_stats_simple", { streak:0, passed:0, bestLevel:1 }),
+    history: store.get("cbt_hist_simple", []), // last 10
+    phase: "intro", // intro | reveal | answer | done
+    answers: [],
+    revealMsLeft: 0,
+    answerMsLeft: 0,
+    timers: { reveal:null, answer:null },
+    result: null
+  };
+
+  // --- DOM helpers ---
+  const $ = (id)=>document.getElementById(id);
+
+  const el = {
+    pillLevel: $("pillLevel"),
+    pillSkill: $("pillSkill"),
+    pillIndex: $("pillIndex"),
+    revealInfo: $("revealInfo"),
+    answerInfo: $("answerInfo"),
+    pointsInfo: $("pointsInfo"),
+    revealTimer: $("revealTimer"),
+    answerTimer: $("answerTimer"),
+    promptText: $("promptText"),
+    extraClue: $("extraClue"),
+    fatigueBox: $("fatigueBox"),
+    fatigueText: $("fatigueText"),
+    statusBox: $("statusBox"),
+    stageIntro: $("stageIntro"),
+    stageReveal: $("stageReveal"),
+    stageAnswer: $("stageAnswer"),
+    stageDone: $("stageDone"),
+    grid: $("grid"),
+    answerList: $("answerList"),
+    promptBox2: $("promptBox2"),
+    promptText2: $("promptText2"),
+    hintText: $("hintText"),
+    levelSelect: $("levelSelect"),
+    fatigueSelect: $("fatigueSelect"),
+    kStreak: $("kStreak"),
+    kPassed: $("kPassed"),
+    kBestLevel: $("kBestLevel"),
+    recent: $("recent"),
+    btnStart: $("btnStart"),
+    btnSubmit: $("btnSubmit"),
+    btnPrev: $("btnPrev"),
+    btnNext: $("btnNext"),
+    btnSkip: $("btnSkip"),
+    btnSkip2: $("btnSkip2"),
+    btnRetry: $("btnRetry"),
+    btnNext2: $("btnNext2"),
+    btnReset: $("btnReset"),
+  };
+
+  function saveAll(){
+    store.set("cbt_level_simple", state.level);
+    store.set("cbt_index_simple", state.index);
+    store.set("cbt_fatigue_simple", state.fatigueMode);
+    store.set("cbt_stats_simple", state.stats);
+    store.set("cbt_hist_simple", state.history);
+  }
+
+  function formatTime(ms){
+    const total = Math.max(0, Math.floor(ms/1000));
+    const m = Math.floor(total/60);
+    const s = total % 60;
+    return `${m}:${String(s).padStart(2,"0")}`;
+  }
+
+  function norm(s){ return String(s ?? "").trim().replace(/\s+/g," "); }
+
+  function puzzlesForLevel(level){
+    return PUZZLES.filter(p=>p.level===level);
+  }
+
+  function currentPuzzle(){
+    const list = puzzlesForLevel(state.level);
+    const idx = Math.max(0, Math.min(state.index, list.length-1));
+    return { list, p: list[idx], idx };
+  }
+
+  function stopTimers(){
+    if(state.timers.reveal){ clearInterval(state.timers.reveal); state.timers.reveal=null; }
+    if(state.timers.answer){ clearInterval(state.timers.answer); state.timers.answer=null; }
+  }
+
+  function setPhase(ph){
+    state.phase = ph;
+    el.stageIntro.style.display = (ph==="intro") ? "" : "none";
+    el.stageReveal.style.display = (ph==="reveal") ? "" : "none";
+    el.stageAnswer.style.display = (ph==="answer") ? "" : "none";
+    el.stageDone.style.display = (ph==="done") ? "" : "none";
+  }
+
+  function render(){
+    const { list, p, idx } = currentPuzzle();
+    if(!p) return;
+
+    // Header pills
+    el.pillLevel.textContent = `Level ${p.level}`;
+    el.pillSkill.textContent = p.skill;
+    el.pillIndex.textContent = `#${idx+1} of ${list.length}`;
+
+    // Info pills
+    el.revealInfo.textContent = (p.type==="memory-grid") ? `${p.revealSeconds}s` : "—";
+    el.answerInfo.textContent = p.timeLimitSeconds ? `${p.timeLimitSeconds}s` : "—";
+    el.pointsInfo.textContent = (p.type==="memory-grid") ? `${p.pointsPerCorrect} each` : `${p.points}`;
+
+    // Timers
+    el.revealTimer.textContent = formatTime(state.revealMsLeft);
+    el.answerTimer.textContent = formatTime(state.answerMsLeft);
+
+    // Prompt
+    el.promptText.textContent = p.prompt || "";
+    if(p.extraClue){
+      el.extraClue.style.display="";
+      el.extraClue.innerHTML = `<span style="font-weight:800">Extra clue:</span> ${p.extraClue}`;
+    } else {
+      el.extraClue.style.display="none";
+    }
+
+    // Fatigue prompt
+    const fatigueText = p.fatigue || ((p.level>=3) ? "Quick fatigue primer: 20 air squats before starting." : "");
+    if(state.fatigueMode && fatigueText){
+      el.fatigueBox.style.display="";
+      el.fatigueText.textContent = fatigueText;
+    } else {
+      el.fatigueBox.style.display="none";
+    }
+
+    // Build grid (reveal phase)
+    if(p.type==="memory-grid"){
+      const cols = p.grid[0].length;
+      el.grid.style.gridTemplateColumns = `repeat(${cols}, 54px)`;
+      el.grid.innerHTML = "";
+      p.grid.flat().forEach(v=>{
+        const d = document.createElement("div");
+        d.className="cell";
+        d.textContent=v;
+        el.grid.appendChild(d);
+      });
+    } else if(p.grid && state.phase==="answer") {
+      // show grid inside answer prompt box (paths)
+      // We'll render grid as part of answer list area for path puzzles:
+    }
+
+    // Answer stage prompt box visibility
+    el.promptBox2.style.display = (p.type==="memory-grid") ? "none" : "";
+    el.promptText2.textContent = p.prompt || "";
+    if(p.hint){
+      el.hintText.style.display="";
+      el.hintText.textContent = p.hint;
+    } else {
+      el.hintText.style.display="none";
+    }
+
+    // Answers UI
+    el.answerList.innerHTML = "";
+    if(state.phase==="answer"){
+      if(p.type==="memory-grid"){
+        state.answers = state.answers.length ? state.answers : p.questions.map(()=> "");
+        p.questions.forEach((q, i)=>{
+          el.answerList.appendChild(makeQuestionInput(`Q${i+1}. ${q.q}`, i, "Type your answer"));
+        });
+      } else if(p.type==="pattern"){
+        const n = p.splitInputs ? p.splitInputs : (p.answers?.length || 1);
+        if(state.answers.length !== n) state.answers = Array.from({length:n}, ()=>"");
+        for(let i=0;i<n;i++){
+          const label = (p.labels && p.labels[i]) ? p.labels[i] : `Answer ${i+1}`;
+          el.answerList.appendChild(makeQuestionInput(label, i, "Type the next number"));
+        }
+      } else {
+        if(!state.answers.length) state.answers = [""];
+        if(p.type==="path" && p.grid){
+          const gridWrap = document.createElement("div");
+          gridWrap.className="gridWrap";
+          const g = document.createElement("div");
+          g.className="grid";
+          g.style.gridTemplateColumns = `repeat(${p.grid[0].length}, 54px)`;
+          p.grid.flat().forEach(v=>{
+            const d = document.createElement("div");
+            d.className="cell";
+            d.textContent=v;
+            g.appendChild(d);
+          });
+          gridWrap.appendChild(g);
+          el.answerList.appendChild(gridWrap);
+        }
+        el.answerList.appendChild(makeQuestionInput("Your answer", 0, p.type==="lock" ? "Enter code" : "Type your answer"));
+      }
+    }
+
+    // Stats
+    el.kStreak.textContent = state.stats.streak;
+    el.kPassed.textContent = state.stats.passed;
+    el.kBestLevel.textContent = state.stats.bestLevel;
+
+    // Recent attempts
+    el.recent.innerHTML = "";
+    if(state.history.length===0){
+      const d=document.createElement("div");
+      d.className="muted";
+      d.textContent="No attempts yet.";
+      el.recent.appendChild(d);
+    } else {
+      state.history.slice(0,10).forEach(h=>{
+        const box=document.createElement("div");
+        box.className="q";
+        box.innerHTML = `
+          <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+            <div style="font-weight:800">${h.title}</div>
+            <span class="pill">${h.passed ? "Pass" : "Fail"}</span>
+          </div>
+          <div class="small">Level ${h.level} • ${h.skill} • ${new Date(h.at).toLocaleString()}</div>
+          <div class="small">Score: ${h.earned}/${h.max}</div>
+        `;
+        el.recent.appendChild(box);
+      });
+    }
+
+    // Controls selects
+    el.levelSelect.value = String(state.level);
+    el.fatigueSelect.value = state.fatigueMode ? "on" : "off";
+
+    // Buttons enable/disable
+    el.btnSubmit.disabled = (state.phase!=="answer");
+  }
+
+  function makeQuestionInput(title, idx, placeholder){
+    const wrap=document.createElement("div");
+    wrap.className="q";
+    const t=document.createElement("div");
+    t.className="qtitle";
+    t.textContent=title;
+    const inp=document.createElement("input");
+    inp.value = state.answers[idx] || "";
+    inp.placeholder = placeholder;
+    inp.addEventListener("input", (e)=>{
+      state.answers[idx]=e.target.value;
+    });
+    wrap.appendChild(t);
+    wrap.appendChild(inp);
+    return wrap;
+  }
+
+  function showStatus(msg, ok=null){
+    el.statusBox.style.display="";
+    el.statusBox.className = "status" + (ok===true ? " good" : ok===false ? " bad" : "");
+    el.statusBox.innerHTML = msg;
+  }
+
+  function hideStatus(){
+    el.statusBox.style.display="none";
+    el.statusBox.className="status";
+    el.statusBox.textContent="";
+  }
+
+  function startReveal(p){
+    setPhase("reveal");
+    hideStatus();
+    stopTimers();
+
+    state.revealMsLeft = p.revealSeconds*1000;
+    el.revealTimer.textContent = formatTime(state.revealMsLeft);
+
+    const end = Date.now()+state.revealMsLeft;
+    state.timers.reveal = setInterval(()=>{
+      const left = end - Date.now();
+      state.revealMsLeft = Math.max(0,left);
+      el.revealTimer.textContent = formatTime(state.revealMsLeft);
+      if(left<=0){
+        clearInterval(state.timers.reveal);
+        state.timers.reveal=null;
+        startAnswer(p);
+      }
+    }, 100);
+  }
+
+  function startAnswer(p){
+    setPhase("answer");
+    state.answerMsLeft = p.timeLimitSeconds ? p.timeLimitSeconds*1000 : 0;
+    el.answerTimer.textContent = formatTime(state.answerMsLeft);
+
+    stopTimers();
+    if(p.timeLimitSeconds){
+      const end = Date.now()+state.answerMsLeft;
+      state.timers.answer = setInterval(()=>{
+        const left = end - Date.now();
+        state.answerMsLeft = Math.max(0,left);
+        el.answerTimer.textContent = formatTime(state.answerMsLeft);
+        if(left<=0){
+          clearInterval(state.timers.answer);
+          state.timers.answer=null;
+          submit();
+        }
+      }, 100);
+    }
+    render();
+  }
+
+  function begin(){
+    const { p } = currentPuzzle();
+    state.result = null;
+    state.answers = [];
+    state.revealMsLeft = 0;
+    state.answerMsLeft = 0;
+    stopTimers();
+    hideStatus();
+
+    if(p.type==="memory-grid"){
+      state.answers = p.questions.map(()=> "");
+      startReveal(p);
+    } else if(p.type==="pattern"){
+      const n = p.splitInputs ? p.splitInputs : (p.answers?.length || 1);
+      state.answers = Array.from({length:n}, ()=>"");
+      startAnswer(p);
+    } else {
+      state.answers = [""];
+      startAnswer(p);
+    }
+    render();
+  }
+
+  function submit(){
+    const { p } = currentPuzzle();
+    stopTimers();
+
+    let earned=0, max=0, passed=false;
+
+    if(p.type==="memory-grid"){
+      max = p.questions.length * p.pointsPerCorrect;
+      let correct=0;
+      p.questions.forEach((q,i)=>{
+        if(norm(state.answers[i])===norm(q.a)) correct++;
+      });
+      earned = correct * p.pointsPerCorrect;
+      passed = earned>0;
+      showStatus(`<div style="font-weight:900">${passed?"PASS":"FAIL"}</div><div class="muted">You got ${earned}/${max} points.</div>`, passed);
+    } else if(p.type==="pattern"){
+      max = p.points;
+      const okAll = p.answers.every((ans,i)=> norm(state.answers[i])===norm(ans));
+      earned = okAll ? p.points : 0;
+      passed = okAll;
+      showStatus(`<div style="font-weight:900">${passed?"PASS":"FAIL"}</div><div class="muted">Expected: <b>${p.answers.join(" , ")}</b></div>`, passed);
+    } else if(p.type==="lock"){
+      max = p.points;
+      passed = norm(state.answers[0])===norm(p.code);
+      earned = passed ? p.points : 0;
+      showStatus(`<div style="font-weight:900">${passed?"PASS":"FAIL"}</div><div class="muted">Correct code: <b>${p.code}</b></div>`, passed);
+    } else if(p.type==="path"){
+      max = p.points;
+      passed = norm(state.answers[0])===norm(p.answer);
+      earned = passed ? p.points : 0;
+      showStatus(`<div style="font-weight:900">${passed?"PASS":"FAIL"}</div><div class="muted">Correct answer: <b>${p.answer}</b></div>`, passed);
+    } else if(p.type==="logic"){
+      max = p.points;
+      const raw = norm(state.answers[0]);
+      const ok = (p.accepted||[p.answer]).some(a=> norm(a)===raw);
+      passed = ok;
+      earned = ok ? p.points : 0;
+      showStatus(`<div style="font-weight:900">${passed?"PASS":"FAIL"}</div><div class="muted">Accepted: <b>${p.answer}</b></div>`, passed);
+    }
+
+    // Update stats + history
+    const attempt = { at: new Date().toISOString(), puzzleId:p.id, title:p.title, level:p.level, skill:p.skill, earned, max, passed };
+    state.history = [attempt, ...state.history].slice(0,10);
+
+    if(passed){
+      state.stats.passed += 1;
+      state.stats.streak += 1;
+      state.stats.bestLevel = Math.max(state.stats.bestLevel, p.level);
+    } else {
+      state.stats.streak = 0;
+    }
+
+    saveAll();
+    setPhase("done");
+    render();
+  }
+
+  function nextPuzzle(){
+    const list = puzzlesForLevel(state.level);
+    state.index = (state.index + 1) % list.length;
+    saveAll();
+    stopTimers();
+    state.revealMsLeft = 0; state.answerMsLeft = 0;
+    hideStatus();
+    setPhase("intro");
+    render();
+  }
+
+  function prevPuzzle(){
+    const list = puzzlesForLevel(state.level);
+    state.index = (state.index - 1 + list.length) % list.length;
+    saveAll();
+    stopTimers();
+    state.revealMsLeft = 0; state.answerMsLeft = 0;
+    hideStatus();
+    setPhase("intro");
+    render();
+  }
+
+  function resetAll(){
+    stopTimers();
+    state.level = 1;
+    state.index = 0;
+    state.fatigueMode = true;
+    state.stats = { streak:0, passed:0, bestLevel:1 };
+    state.history = [];
+    state.answers = [];
+    state.revealMsLeft = 0;
+    state.answerMsLeft = 0;
+    state.phase = "intro";
+    saveAll();
+    hideStatus();
+    render();
+  }
+
+  // --- Wire up UI ---
+  function init(){
+    // populate level select
+    el.levelSelect.innerHTML = LEVELS.map(l=>`<option value="${l}">Level ${l}</option>`).join("");
+    el.levelSelect.addEventListener("change", (e)=>{
+      state.level = parseInt(e.target.value,10);
+      state.index = 0;
+      saveAll();
+      stopTimers();
+      hideStatus();
+      setPhase("intro");
+      render();
+    });
+
+    el.fatigueSelect.addEventListener("change", (e)=>{
+      state.fatigueMode = (e.target.value==="on");
+      saveAll();
+      render();
+    });
+
+    el.btnStart.addEventListener("click", begin);
+    el.btnSubmit.addEventListener("click", submit);
+    el.btnPrev.addEventListener("click", prevPuzzle);
+    el.btnNext.addEventListener("click", nextPuzzle);
+    el.btnSkip.addEventListener("click", nextPuzzle);
+    el.btnSkip2.addEventListener("click", nextPuzzle);
+    el.btnRetry.addEventListener("click", begin);
+    el.btnNext2.addEventListener("click", nextPuzzle);
+    el.btnReset.addEventListener("click", resetAll);
+
+    setPhase("intro");
+    render();
+  }
+
+  init();
+</script>
+</body>
+</html>
